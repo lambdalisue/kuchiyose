@@ -24,7 +24,8 @@ jobs:
           components: rustfmt
       - run: cargo fmt --all --check
 
-  # Linux and macOS, because those are the platforms the binaries ship for.
+  # Linux only: nothing here is written for one system, and native.yml runs the
+  # tests on macOS, the other platform the binaries ship for, when asked.
   # Windows is not here: the CLI uses `std::os::unix` for its private files and
   # does not compile there (see build.yml).
   #
@@ -32,12 +33,8 @@ jobs:
   # build script downloads and embeds. rust-cache keeps that build output, so
   # only a cold cache pays for the download.
   test:
-    name: clippy + test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
+    name: clippy + test
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable

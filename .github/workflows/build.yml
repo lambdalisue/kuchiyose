@@ -5,8 +5,8 @@ name: Build
 # published. Keeping one definition is the point — a target that no longer
 # compiles shows up on the pull request that broke it, not when a tag is cut.
 #
-# Every target passes an explicit `--target`, so the arm64 macOS runner can also
-# produce the Intel macOS binary; the rest build natively on a matching runner.
+# Every target passes an explicit `--target`: the macOS binaries are
+# cross-compiled on Linux; the rest build natively on a matching runner.
 #
 # No Windows target: the CLI creates its private files through
 # `std::os::unix::fs` (owner-only modes) and does not compile there. The
@@ -40,11 +40,12 @@ jobs:
           # image would have left behind.
           - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04 }
           - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm }
-          - { target: aarch64-apple-darwin, os: macos-latest }
-          # Cross-compiled from the arm64 runner rather than built on an Intel
-          # image, which is on its way out. Build scripts (the lindera
-          # dictionary among them) run on the host, so nothing else changes.
-          - { target: x86_64-apple-darwin, os: macos-latest }
+          # Both macOS binaries are cross-compiled: macOS runners are scarce, and
+          # cargo-zigbuild with Apple's SDK (`.#cross` in flake.nix) links the
+          # same system libraries and signs the arm64 one ad hoc, as Apple's
+          # linker does.
+          - { target: aarch64-apple-darwin, os: ubuntu-latest }
+          - { target: x86_64-apple-darwin, os: ubuntu-latest }
     # The tag reaches the steps through the environment rather than being
     # interpolated into a script, so its text can never be read as shell.
     env:
@@ -66,7 +67,13 @@ jobs:
         if: startsWith(inputs.tag, 'v')
         run: tools/set-version.sh "$TAG"
       - name: Build
+        if: ${{ !endsWith(matrix.target, '-apple-darwin') }}
         run: cargo build --release --locked --target ${{ matrix.target }} -p kuchiyose
+      - uses: cachix/install-nix-action@v31
+        if: endsWith(matrix.target, '-apple-darwin')
+      - name: Cross-build
+        if: endsWith(matrix.target, '-apple-darwin')
+        run: nix develop .#cross -c cargo zigbuild --release --locked --target ${{ matrix.target }} -p kuchiyose
 
       # The archive name carries the tag and the triple so every archive can sit
       # in one release and still say which machine it is for. LICENSE travels
