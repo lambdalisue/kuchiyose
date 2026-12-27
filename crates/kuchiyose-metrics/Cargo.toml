@@ -15,8 +15,10 @@ kuchiyose-doc = { workspace = true }
 # 圧縮率がこれで測る。<strong>器と版が値を決めるので、指紋に入れる。</strong>
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
 # 形態素解析。<strong>辞書を同梱する</strong>ので、利用者は何も用意しなくてよい。
-lindera = { version = "6.0", features = ["embed-unidic"] }
-lindera-unidic = { version = "6.0", features = ["embed-unidic"] }
+# 分かち書きは版で変わるので `=` で固め、`ENGINE_VERSION`（指紋に入る）と揃える。
+# 既定の `analysis` は使わないので外す。
+lindera = { version = "=7.4.3", default-features = false, features = ["mmap", "embed-unidic"] }
+lindera-unidic = { version = "=7.4.3", features = ["embed-unidic"] }
 
 [dev-dependencies]
 kuchiyose-normalize = { workspace = true }
