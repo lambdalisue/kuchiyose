@@ -35,8 +35,10 @@ pub const DICT_VERSION: &str = "2.1.2";
 /// 指紋から読めない。
 pub const ENGINE: &str = "Lindera";
 
-/// 解析器の版。
-pub const ENGINE_VERSION: &str = "6.0";
+/// 解析器の版。指紋に入る。
+///
+/// 丸めずに書く。 Cargo.toml で固めた版と揃っていることは試験が確かめる。
+pub const ENGINE_VERSION: &str = "7.4.3";
 
 /// 語彙素が入っている欄。UniDic の 8 番目。
 const LEMMA: usize = 7;
@@ -132,6 +134,20 @@ mod tests {
             a.dictionary_version(),
             (DICT_NAME.to_owned(), DICT_VERSION.to_owned())
         );
+    }
+
+    #[test]
+    fn 名乗る解析器の版は依存に固めた版と同じである() {
+        // 依存だけを上げれば、分かち書きが変わったのに指紋が動かず、前の版で
+        // 作った形代と黙って比べられる。
+        let manifest = include_str!("../Cargo.toml");
+        for name in ["lindera", "lindera-unidic"] {
+            let pinned = format!("{name} = {{ version = \"={ENGINE_VERSION}\"");
+            assert!(
+                manifest.lines().any(|l| l.starts_with(&pinned)),
+                "Cargo.toml に `{pinned}` が無い。ENGINE_VERSION と揃える"
+            );
+        }
     }
 
     #[test]
